@@ -50,8 +50,8 @@ export class VintedClient {
     this.dispatcher =
       opts.dispatcher ??
       (this.proxyUrl
-        ? new ProxyAgent({ uri: this.proxyUrl, headersTimeout: this.timeoutMs })
-        : new Agent({ headersTimeout: this.timeoutMs }));
+        ? new ProxyAgent({ uri: this.proxyUrl, headersTimeout: this.timeoutMs, allowH2: true })
+        : new Agent({ headersTimeout: this.timeoutMs, allowH2: true }));
 
     this.cacheTtlMs = opts.cacheTtlMs ?? Number(process.env.VINTED_CACHE_TTL_MS ?? 60_000);
     this.cache = new TtlCache(this.cacheTtlMs);
@@ -112,7 +112,7 @@ export class VintedClient {
       pending = (async () => {
         try {
           const { status, cookie } = await this.bootstrap(country);
-          if (!cookie) {
+          if (!cookie || status >= 400) {
             throw new Error(
               `Vinted bootstrap failed for ${country} (status ${status}). ` +
               `Set VINTED_PROXY_URL or pass --proxy. Cloudflare may be blocking your IP/TLS fingerprint.`,

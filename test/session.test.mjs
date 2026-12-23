@@ -56,6 +56,14 @@ test('a 403 fails without retrying', async () => {
   await assert.rejects(client.apiGet('fr', '/api/v2/x'), /Vinted 403/);
 });
 
+test('a challenged bootstrap (403 with only __cf_bm) fails with a bootstrap error', async () => {
+  const { pool, client } = setup({ cacheTtlMs: 0 });
+  pool.intercept({ path: '/catalog', method: 'GET' }).reply(403, 'challenge', {
+    headers: { 'set-cookie': ['__cf_bm=x; Path=/'], 'cf-mitigated': 'challenge' },
+  });
+  await assert.rejects(client.apiGet('fr', '/api/v2/x'), /bootstrap failed for fr \(status 403\)/);
+});
+
 test('a 429 honours Retry-After and then succeeds', async () => {
   const { pool, client } = setup({ cacheTtlMs: 0 });
   pool.intercept({ path: '/catalog', method: 'GET' }).reply(200, '', cookieHeader('a'));
